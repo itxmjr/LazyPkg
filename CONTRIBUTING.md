@@ -33,6 +33,19 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
+### End-to-end tests on real distros
+
+`scripts/e2e.sh` installs a package, exports a snapshot, removes the package, checks that `diff` reports it missing, reinstalls it with `import --yes`, checks `diff` is clean, and runs `doctor`. CI runs it on every pull request in Arch, Ubuntu, Debian and Fedora containers and on macOS, and also checks that an Arch snapshot imports on Ubuntu with translated names.
+
+To run one locally (it installs packages, so only inside a throwaway container):
+
+```bash
+cargo build
+docker run --rm -v "$PWD":/src:ro -e LAZYPKG=/src/target/debug/lazypkg archlinux:latest bash /src/scripts/e2e.sh arch
+```
+
+A binary built on a newer distro may not run in an older container (glibc); CI uses a static musl build to avoid that.
+
 ## How the code is organised
 
 ```

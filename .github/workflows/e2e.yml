@@ -1,0 +1,101 @@
+name: E2E
+
+# Real installs on real distros: install a package, export, remove it, check
+# `diff`, `import --yes` it back, check `diff` is clean, run `doctor`.
+# See scripts/e2e.sh.
+on:
+  pull_request:
+  schedule:
+    - cron: "0 3 * * *" # nightly: catches distro changes, not just our own
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: build static linux binary
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
+      - run: cargo build --release --locked --target x86_64-unknown-linux-musl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lazypkg-linux
+          path: target/x86_64-unknown-linux-musl/release/lazypkg
+          retention-days: 7
+
+  linux:
+    name: ${{ matrix.distro }}
+    needs: build
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { distro: arch, image: "archlinux:latest" }
+          - { distro: ubuntu, image: "ubuntu:24.04" }
+          - { distro: debian, image: "debian:12" }
+          - { distro: fedora, image: "fedora:latest" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: lazypkg-linux
+          path: bin
+      - name: run scripts/e2e.sh ${{ matrix.distro }}
+        run: |
+          chmod +x bin/lazypkg
+          mkdir -p e2e-out
+          LAZYPKG="$PWD/bin/lazypkg" E2E_OUT="$PWD/e2e-out" bash scripts/e2e.sh ${{ matrix.distro }}
+      - if: matrix.distro == 'arch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: snapshot-arch
+          path: e2e-out/arch.toml
+          retention-days: 7
+
+  cross-distro:
+    name: arch snapshot → ubuntu
+    needs: linux
+    runs-on: ubuntu-latest
+    container: ubuntu:24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lazypkg-linux
+          path: bin
+      - uses: actions/download-artifact@v4
+        with:
+          name: snapshot-arch
+          path: snapshot
+      - name: import --dry-run translates pacman names to apt
+        run: |
+          chmod +x bin/lazypkg
+          bin/lazypkg import snapshot/arch.toml --dry-run | tee cross.log
+          grep -q '\[pacman\] fd → fd-find' cross.log
+          grep -q '\[apt\] fd-find' cross.log
+
+  macos:
+    name: macos
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked
+      - name: run scripts/e2e.sh macos
+        run: LAZYPKG="$PWD/target/release/lazypkg" bash scripts/e2e.sh macos
