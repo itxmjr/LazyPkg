@@ -16,5 +16,6 @@ cmd = ["brew", "install", "{name}"]
 cmd = ["brew", "uninstall", "{name}"]
 
 [present]
-# every installed formula, dependencies included
-cmd = ["brew", "list", "--formula", "-1"]
+# every installed formula, dependencies included. --full-name gives tap
+# formulae as "user/tap/name", the same way `brew leaves` lists them.
+cmd = ["brew", "list", "--formula", "--full-name", "-1"]
