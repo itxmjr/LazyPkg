@@ -1,0 +1,16 @@
+# Homebrew casks: macOS apps such as browsers and editors. Casks only exist on
+# macOS, so this manager is hidden elsewhere (Homebrew on Linux has no casks).
+name = "brew-cask"
+icon = "🍻"
+binary = "brew"
+platforms = ["macos"]
+
+[list]
+cmd = ["brew", "list", "--cask", "--versions"]
+format = "columns"
+
+[install]
+cmd = ["brew", "install", "--cask", "{name}"]
+
+[uninstall]
+cmd = ["brew", "uninstall", "--cask", "{name}"]

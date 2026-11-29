@@ -44,9 +44,14 @@ const BUILTIN: &[(&str, &str)] = &[
     ("apt.toml", include_str!("defs/apt.toml")),
     ("brew.toml", include_str!("defs/brew.toml")),
     ("gem.toml", include_str!("defs/gem.toml")),
+    ("brew-cask.toml", include_str!("defs/brew-cask.toml")),
+    ("flatpak.toml", include_str!("defs/flatpak.toml")),
 ];
 
 const PLACEHOLDER: &str = "{name}";
+
+/// Values accepted in `platforms` (Rust's `std::env::consts::OS` names).
+const KNOWN_PLATFORMS: &[&str] = &["linux", "macos", "freebsd", "openbsd", "netbsd", "windows"];
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -59,6 +64,10 @@ pub struct ManagerDef {
     /// OS-level package manager (installed first during import).
     #[serde(default)]
     pub system: bool,
+    /// Operating systems this manager works on (`"linux"`, `"macos"`, …, as in
+    /// Rust's `std::env::consts::OS`). Empty means everywhere.
+    #[serde(default)]
+    pub platforms: Vec<String>,
     pub list: ListDef,
     pub install: CmdDef,
     pub uninstall: CmdDef,
@@ -131,6 +140,11 @@ fn default_icon() -> String {
 }
 
 impl ManagerDef {
+    /// Whether this manager works on the operating system `os`.
+    pub fn supports(&self, os: &str) -> bool {
+        self.platforms.is_empty() || self.platforms.iter().any(|p| p == os)
+    }
+
     pub fn parse(source: &str) -> Result<Self> {
         let def: ManagerDef = toml::from_str(source)?;
         def.validate()?;
@@ -151,6 +165,15 @@ impl ManagerDef {
         }
         if self.binary.trim().is_empty() {
             bail!("binary must not be empty");
+        }
+        for platform in &self.platforms {
+            if !KNOWN_PLATFORMS.contains(&platform.as_str()) {
+                bail!(
+                    "unknown platform '{}' (use one of: {})",
+                    platform,
+                    KNOWN_PLATFORMS.join(", ")
+                );
+            }
         }
         if self.list.cmd.is_empty() {
             bail!("[list] cmd must not be empty");
@@ -202,7 +225,7 @@ impl PackageManager for DeclarativeManager {
     }
 
     fn is_available(&self) -> bool {
-        crate::exec::which(&self.def.binary).is_some()
+        self.def.supports(std::env::consts::OS) && crate::exec::which(&self.def.binary).is_some()
     }
 
     fn list_installed(&self) -> Result<Vec<Tool>> {
@@ -371,6 +394,65 @@ mod tests {
             cmd = []
         "#;
         assert!(ManagerDef::parse(src).is_err());
+    }
+
+    fn def(name: &str) -> ManagerDef {
+        builtin_defs().into_iter().find(|d| d.name == name).unwrap()
+    }
+
+    fn names(tools: Vec<Tool>) -> Vec<String> {
+        tools.into_iter().map(|t| t.name).collect()
+    }
+
+    #[test]
+    fn brew_cask_columns_and_macos_only() {
+        let cask = def("brew-cask");
+        let tools = cask.list.parse(
+            "brew-cask",
+            include_str!("../../tests/fixtures/brew-cask/list.txt"),
+        );
+        assert_eq!(
+            names(tools.clone()),
+            ["example-browser", "notes-app", "visual-tool"]
+        );
+        assert_eq!(tools[1].version.as_deref(), Some("4.2,1234"));
+        assert!(cask.supports("macos") && !cask.supports("linux"));
+    }
+
+    #[test]
+    fn flatpak_skips_header_and_handles_missing_versions() {
+        let flatpak = def("flatpak");
+        let tools = flatpak.list.parse(
+            "flatpak",
+            include_str!("../../tests/fixtures/flatpak/list.txt"),
+        );
+        assert_eq!(
+            names(tools.clone()),
+            [
+                "com.example.Player",
+                "io.example.Chat",
+                "org.example.Editor"
+            ]
+        );
+        assert_eq!(tools[0].version, None);
+        assert!(flatpak.supports("linux") && !flatpak.supports("macos"));
+    }
+
+    #[test]
+    fn unknown_platform_is_rejected() {
+        let src = r#"
+            name = "x"
+            binary = "x"
+            platforms = ["mac"]
+            [list]
+            cmd = ["x", "list"]
+            [install]
+            cmd = ["x", "add", "{name}"]
+            [uninstall]
+            cmd = ["x", "rm", "{name}"]
+        "#;
+        let err = ManagerDef::parse(src).unwrap_err().to_string();
+        assert!(err.contains("unknown platform 'mac'"), "{err}");
     }
 
     #[test]

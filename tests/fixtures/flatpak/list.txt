@@ -1,0 +1,4 @@
+Application ID	Version
+org.example.Editor	3.2.1
+com.example.Player	
+io.example.Chat	1.0.0
