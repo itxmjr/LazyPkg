@@ -1,0 +1,7 @@
+example-formatter v24.10.0
+- example-formatter
+- example-formatterd
+sample-linter v0.8.0
+- sample-linter
+Tool-With_Caps v1.0
+- twc

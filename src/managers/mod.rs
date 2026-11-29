@@ -11,6 +11,7 @@ pub mod npm;
 pub mod pip;
 pub mod pipx;
 pub mod pnpm;
+pub mod uv;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tool {
@@ -63,6 +64,7 @@ pub fn all_managers() -> Vec<Arc<dyn PackageManager>> {
         Arc::new(pip::PipManager::new()),
         Arc::new(npm::NpmManager::new()),
         Arc::new(pnpm::PnpmManager::new()),
+        Arc::new(uv::UvManager::new()),
     ];
     let defs = declarative::builtin_defs()
         .into_iter()
