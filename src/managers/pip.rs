@@ -11,11 +11,13 @@ impl PipManager {
         PipManager
     }
 
-    /// Find which pip binary is available (pip or pip3), without spawning it.
+    /// Find which pip binary is available (pip or pip3).
     fn find_pip_binary() -> Option<&'static str> {
-        ["pip", "pip3"]
-            .into_iter()
-            .find(|binary| crate::exec::which(binary).is_some())
+        ["pip", "pip3"].into_iter().find(|binary| {
+            crate::exec::which(binary).is_some_and(|path| {
+                !is_macos_stub(&path, std::env::consts::OS) || macos_developer_tools_installed()
+            })
+        })
     }
 
     fn parse_json(json: &str) -> Result<Vec<Tool>> {
@@ -48,6 +50,25 @@ impl PipManager {
         }
         Self::parse_json(&stdout)
     }
+}
+
+/// On macOS, `/usr/bin/pip3` is a stub: without the Xcode Command Line Tools
+/// it opens an "install developer tools" dialog instead of running.
+fn is_macos_stub(path: &std::path::Path, os: &str) -> bool {
+    os == "macos" && path.starts_with("/usr/bin")
+}
+
+/// Whether the macOS Command Line Tools (or Xcode) are installed, checked once.
+/// `xcode-select -p` only prints a path; it never opens a dialog.
+fn macos_developer_tools_installed() -> bool {
+    static INSTALLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *INSTALLED.get_or_init(|| {
+        crate::exec::run_captured(
+            &Cmd::new("xcode-select", &["-p"]),
+            Some(std::time::Duration::from_secs(5)),
+        )
+        .is_ok_and(|out| out.status.success())
+    })
 }
 
 /// PEP 503 name normalisation: case-insensitive, and runs of `-`, `_`, `.`
@@ -107,6 +128,14 @@ impl PackageManager for PipManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_usr_bin_pip_on_macos_is_treated_as_a_stub() {
+        use std::path::Path;
+        assert!(is_macos_stub(Path::new("/usr/bin/pip3"), "macos"));
+        assert!(!is_macos_stub(Path::new("/opt/homebrew/bin/pip3"), "macos"));
+        assert!(!is_macos_stub(Path::new("/usr/bin/pip3"), "linux"));
+    }
 
     #[test]
     fn test_parse_pip_json_basic() {

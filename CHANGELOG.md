@@ -8,6 +8,10 @@ All notable changes to lazypkg are listed here. The format follows [Keep a Chang
 - **Move between distros:** when a snapshot's system package manager (pacman, apt, dnf, brew) isn't on this machine, `import` and `diff` translate package names to the one that is (`fd` ↔ `fd-find`). Packages with no known equivalent are listed as skipped, never guessed. Add your own translations in a `[map]` section; `export` keeps it.
 - `lazypkg diff [file]` compares this machine with a snapshot: `-` lines are in the snapshot but missing here, `+` lines are only on this machine. Managers that can't be compared are reported as skipped (exit code 2), never as "everything missing".
 
+### Fixed
+- **macOS:** cheatsheets now use tldr's macOS pages (`osx`) instead of the Linux ones, and tealdeer's macOS cache (`~/Library/Caches`) is checked before downloading.
+- **macOS:** lazypkg no longer opens an "install developer tools" dialog on Macs without the Xcode Command Line Tools, where `/usr/bin/pip3` is only a stub.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

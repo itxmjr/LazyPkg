@@ -22,25 +22,47 @@ impl CheatsheetProvider for TldrProvider {
     }
 }
 
+/// tldr-pages folders to look in, in order: pages for every platform, then
+/// pages for this one (`osx` on macOS, `linux` elsewhere).
+fn page_dirs() -> [&'static str; 2] {
+    page_dirs_for(std::env::consts::OS)
+}
+
+fn page_dirs_for(os: &str) -> [&'static str; 2] {
+    let platform = match os {
+        "macos" => "osx",
+        _ => "linux",
+    };
+    ["common", platform]
+}
+
+/// Where tealdeer may already have pages, so we can skip the network. Its
+/// cache lives in `~/.cache` on Linux and `~/Library/Caches` on macOS; older
+/// versions used `~/.local/share` and a flat layout.
 fn tealdeer_cache_paths(tool_name: &str) -> Vec<PathBuf> {
-    let mut paths = Vec::new();
-
-    // XDG_DATA_HOME (current tealdeer)
-    if let Some(data_home) = crate::paths::data_home() {
-        let base = data_home.join("tealdeer").join("tldr-pages").join("pages");
-        paths.push(base.join("common").join(format!("{}.md", tool_name)));
-        paths.push(base.join("linux").join(format!("{}.md", tool_name)));
-    }
-
-    // XDG_CACHE_HOME (older tealdeer versions)
+    let file = format!("{}.md", tool_name);
+    let mut roots = Vec::new();
     if let Some(cache_home) = crate::paths::cache_home() {
-        paths.push(
-            cache_home
-                .join("tealdeer")
-                .join(format!("{}.md", tool_name)),
-        );
+        roots.push(cache_home.join("tealdeer"));
+    }
+    if cfg!(target_os = "macos") {
+        if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
+            roots.push(home.join("Library").join("Caches").join("tealdeer"));
+        }
+    }
+    if let Some(data_home) = crate::paths::data_home() {
+        roots.push(data_home.join("tealdeer"));
     }
 
+    let mut paths = Vec::new();
+    for root in &roots {
+        for pages in ["pages", "pages.en"] {
+            let base = root.join("tldr-pages").join(pages);
+            paths.extend(page_dirs().iter().map(|dir| base.join(dir).join(&file)));
+        }
+    }
+    // Very old tealdeer versions stored pages flat in the cache directory.
+    paths.extend(roots.first().map(|root| root.join(&file)));
     paths
 }
 
@@ -88,29 +110,39 @@ fn fetch_from_github(tool_name: &str) -> Result<Option<String>> {
         .timeout(std::time::Duration::from_secs(5))
         .build()?;
 
-    // Try common page first
-    let url = format!(
-        "https://raw.githubusercontent.com/tldr-pages/tldr/main/pages/common/{}.md",
-        tool_name
-    );
-    let response = client.get(&url).send()?;
-    if response.status().is_success() {
-        let text = response.text()?;
-        save_to_cache(tool_name, &text);
-        return Ok(Some(text));
+    for dir in page_dirs() {
+        let url = format!(
+            "https://raw.githubusercontent.com/tldr-pages/tldr/main/pages/{}/{}.md",
+            dir, tool_name
+        );
+        let response = client.get(&url).send()?;
+        if response.status().is_success() {
+            let text = response.text()?;
+            save_to_cache(tool_name, &text);
+            return Ok(Some(text));
+        }
     }
-
-    // Try linux page
-    let url = format!(
-        "https://raw.githubusercontent.com/tldr-pages/tldr/main/pages/linux/{}.md",
-        tool_name
-    );
-    let response = client.get(&url).send()?;
-    if response.status().is_success() {
-        let text = response.text()?;
-        save_to_cache(tool_name, &text);
-        return Ok(Some(text));
-    }
-
     Ok(None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn macos_uses_osx_pages_and_everything_else_linux() {
+        assert_eq!(page_dirs_for("macos"), ["common", "osx"]);
+        assert_eq!(page_dirs_for("linux"), ["common", "linux"]);
+        assert_eq!(page_dirs_for("freebsd"), ["common", "linux"]);
+    }
+
+    #[test]
+    fn tealdeer_paths_cover_this_platform() {
+        let paths = tealdeer_cache_paths("tar");
+        let platform = page_dirs()[1];
+        assert!(paths
+            .iter()
+            .any(|p| p.ends_with(format!("pages/{}/tar.md", platform))));
+        assert!(paths.iter().any(|p| p.ends_with("pages.en/common/tar.md")));
+    }
 }
