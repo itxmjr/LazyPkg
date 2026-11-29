@@ -117,6 +117,23 @@ Already built in: cargo, npm, pnpm, pip, pipx, dnf, pacman, aur (paru/yay), apt,
 
 Wanted (each is a good first issue): **flatpak, snap, uv tool, go install, bun, yarn, cargo-binstall, brew casks, mise, nix profile, zypper, xbps, apk, winget, scoop**.
 
+## Add package name translations (5 minutes)
+
+When a snapshot from one distro is imported on another, lazypkg translates package names with [`src/snapshot/translations.toml`](src/snapshot/translations.toml). Every entry you add means fewer "no known name" packages for everyone moving between Arch, Debian/Ubuntu, Fedora and macOS.
+
+- Same name everywhere? Add it to `same_name`.
+- Different names? Add a `[names.<label>]` table and leave out managers that don't have the package:
+
+```toml
+[names.fd]
+pacman = "fd"
+apt = "fd-find"
+dnf = "fd-find"
+brew = "fd"
+```
+
+Only add names you've checked in each repository (for example on [repology.org](https://repology.org)). `cargo test` checks that the file parses and that no name is listed twice.
+
 ## Pull requests
 
 - Keep each PR focused on one change. Small PRs get merged quickly.

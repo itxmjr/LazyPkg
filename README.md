@@ -52,7 +52,7 @@
 
 Missing one? Add it with a [15-line TOML file](CONTRIBUTING.md#a-describe-it-in-toml-no-rust-needed). Put it in `~/.config/lazypkg/managers/` to use it right away, no rebuild needed.
 
-**Coming next:** flatpak, `uv tool`, `go install`, and cross-distro name translation for import (`fd` on Arch ↔ `fd-find` on Debian).
+**Coming next:** flatpak, `uv tool`, `go install`, and `lazypkg doctor`.
 
 ## 📦 Installation
 
@@ -141,6 +141,26 @@ tools = ["bat", "ripgrep"]
 tools = ["black", "httpie"]
 ```
 
+### Moving to a different distro
+
+A snapshot from Arch can be imported on Debian, Ubuntu, Fedora or macOS (and the other way round). When the snapshot's system package manager isn't on this machine, `import` and `diff` translate the names to the one that is:
+
+```text
+Translated to apt (the package manager on this machine):
+  [pacman] fd → fd-find
+  [pacman] python → python3
+  [pacman] git
+skipped [pacman]: no known apt name for 2 package(s), add them to [map] in the snapshot to install them: linux, grub
+```
+
+lazypkg never guesses. A package with no known equivalent is listed as skipped and isn't installed, so distro-specific packages such as kernels and bootloaders stay out. To translate your own packages, add a `[map]` section to the snapshot; `export` keeps it:
+
+```toml
+[map.mytool]
+pacman = "mytool-git"
+apt = "mytool"
+```
+
 ## ❓ FAQ
 
 **How do I see all my globally installed packages at once?**
@@ -151,6 +171,9 @@ Open `lazypkg`, press `/` and type the name. Each tool is listed under the manag
 
 **How do I compare the tools on two computers?**
 Export on one (`lazypkg export -o tools.toml`), then run `lazypkg diff tools.toml` on the other. Lines with `-` are in the file but missing here; lines with `+` are only on this machine.
+
+**Can I move my packages from Arch to Ubuntu (or Fedora, or macOS)?**
+Yes. Export on the old machine and import on the new one. Known package names are translated (`fd` ↔ `fd-find`); anything without a known equivalent is listed so you can add it to the snapshot's `[map]`.
 
 **How do I back up my CLI tools before reinstalling my OS?**
 `lazypkg export -o somewhere-safe.toml`, then `lazypkg import somewhere-safe.toml` after the reinstall.
