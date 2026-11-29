@@ -4,6 +4,7 @@
 ![Ratatui](https://img.shields.io/badge/Ratatui-0.28-blueviolet.svg?style=for-the-badge)
 [![Crates.io](https://img.shields.io/crates/v/lazypkg.svg?style=for-the-badge&logo=rust)](https://crates.io/crates/lazypkg)
 [![CI](https://img.shields.io/github/actions/workflow/status/itxmjr/LazyPkg/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/itxmjr/LazyPkg/actions/workflows/ci.yml)
+[![E2E](https://img.shields.io/github/actions/workflow/status/itxmjr/LazyPkg/e2e.yml?branch=main&style=for-the-badge&label=Arch%20%C2%B7%20Ubuntu%20%C2%B7%20Debian%20%C2%B7%20Fedora%20%C2%B7%20macOS)](https://github.com/itxmjr/LazyPkg/actions/workflows/e2e.yml)
 ![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)
 
 **lazypkg** is a lazygit-style terminal UI that shows every command-line tool you installed globally, across **cargo, npm, pnpm, pip, pipx, uv, pacman, the AUR, apt, dnf, flatpak, Homebrew (formulae and casks) and gem**, in one place. Use it to find out which package manager installed a tool, read its cheatsheet, uninstall it, or export your whole toolchain to one TOML file and reinstall it on a new machine. Written in **Rust** with **Ratatui**, shipped as a single binary.
