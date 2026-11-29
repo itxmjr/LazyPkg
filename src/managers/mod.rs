@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use crate::exec::Cmd;
 
+pub mod aur;
 pub mod cargo;
 pub mod declarative;
 pub mod dnf;
@@ -65,6 +66,14 @@ pub fn all_managers() -> Vec<Arc<dyn PackageManager>> {
             Some(i) => managers[i] = manager,
             None => managers.push(manager),
         }
+    }
+    // AUR goes right after pacman, unless the user defined their own "aur".
+    if !managers.iter().any(|m| m.name() == "aur") {
+        let at = managers
+            .iter()
+            .position(|m| m.name() == "pacman")
+            .map_or(managers.len(), |i| i + 1);
+        managers.insert(at, Arc::new(aur::AurManager::new()));
     }
     managers
 }
@@ -147,5 +156,15 @@ mod tests {
         names.dedup();
         assert_eq!(names.len(), total);
         assert!(names.contains(&"pacman".to_string()));
+    }
+
+    #[test]
+    fn aur_is_listed_right_after_pacman() {
+        let names: Vec<_> = all_managers()
+            .iter()
+            .map(|m| m.name().to_string())
+            .collect();
+        let pacman = names.iter().position(|n| n == "pacman").unwrap();
+        assert_eq!(names.get(pacman + 1).map(String::as_str), Some("aur"));
     }
 }

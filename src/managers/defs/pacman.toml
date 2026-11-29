@@ -1,5 +1,6 @@
 # Arch Linux and derivatives. Lists explicitly installed packages from the
-# official repositories (AUR/foreign packages are not included).
+# official repositories. AUR/foreign packages are listed by the `aur` manager
+# (src/managers/aur.rs).
 name = "pacman"
 icon = "🏹"
 binary = "pacman"

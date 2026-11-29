@@ -113,7 +113,9 @@ Use Rust when the output is JSON or the package list comes from a file (npm, pnp
 
 Then check it end to end: `cargo run -- list --manager <name>`, and try uninstalling something harmless in the TUI.
 
-Already built in: cargo, npm, pnpm, pip, pipx, dnf, pacman, apt, brew, gem.\nWanted (each is a good first issue): **paru/yay (AUR), flatpak, snap, uv tool, go install, bun, yarn, cargo-binstall, brew casks, mise, nix profile, zypper, xbps, apk, winget, scoop**.
+Already built in: cargo, npm, pnpm, pip, pipx, dnf, pacman, aur (paru/yay), apt, brew, gem.
+
+Wanted (each is a good first issue): **flatpak, snap, uv tool, go install, bun, yarn, cargo-binstall, brew casks, mise, nix profile, zypper, xbps, apk, winget, scoop**.
 
 ## Pull requests
 
