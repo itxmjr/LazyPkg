@@ -5,6 +5,7 @@ All notable changes to lazypkg are listed here. The format follows [Keep a Chang
 ## [Unreleased]
 
 ### Added
+- **`lazypkg doctor`** finds problems and says how to fix each one: install folders missing from `PATH`, no `sudo`/`doas`/`pkexec`, AUR packages without paru or yay, pip blocked by PEP 668 (only when you use pip), managers that fail to list, an unreadable snapshot or bad `[map]` entries, and tools installed by more than one manager. It exits with 2 when something needs attention.
 - **New package managers:** `uv` (Python tools from `uv tool install`), `flatpak` apps (Linux) and `brew-cask` (macOS apps).
 - TOML managers can set `platforms = ["linux"]` / `["macos"]` to only appear where they work.
 - **Move between distros:** when a snapshot's system package manager (pacman, apt, dnf, brew) isn't on this machine, `import` and `diff` translate package names to the one that is (`fd` ↔ `fd-find`). Packages with no known equivalent are listed as skipped, never guessed. Add your own translations in a `[map]` section; `export` keeps it.

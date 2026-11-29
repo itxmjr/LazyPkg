@@ -55,7 +55,7 @@
 
 Missing one? Add it with a [15-line TOML file](CONTRIBUTING.md#a-describe-it-in-toml-no-rust-needed). Put it in `~/.config/lazypkg/managers/` to use it right away, no rebuild needed.
 
-**Coming next:** `lazypkg doctor`, prebuilt binaries, and `go install` (help wanted).
+**Coming next:** prebuilt binaries and a one-line installer, Homebrew tap, and `go install` (help wanted).
 
 ## 📦 Installation
 
@@ -113,6 +113,7 @@ lazypkg list --manager npm       # only one manager
 lazypkg export                   # write ~/.config/lazypkg/snapshot.toml
 lazypkg export -o tools.toml     # write somewhere else (e.g. your dotfiles repo)
 lazypkg diff                     # compare this machine with the snapshot (- missing here, + only here)
+lazypkg doctor                   # find problems: PATH, missing sudo or AUR helper, broken snapshot…
 lazypkg import --dry-run         # show what's missing on this machine
 lazypkg import                   # install it (asks for confirmation)
 lazypkg import tools.toml --yes  # non-interactive, for setup scripts
@@ -178,6 +179,9 @@ Run `lazypkg` (TUI) or `lazypkg list` (plain text). It asks each installed packa
 
 **How do I find out which package manager installed a tool?**
 Open `lazypkg`, press `/` and type the name. Each tool is listed under the manager that owns it.
+
+**Installed tools don't run, or something seems off. What do I check?**
+Run `lazypkg doctor`. It checks that install folders like `~/.cargo/bin` and `~/.local/bin` are on your `PATH`, that `sudo` and an AUR helper are there when needed, whether pip is blocked by your OS, that your snapshot file is readable, and which tools are installed twice. Every problem comes with a one-line fix.
 
 **How do I compare the tools on two computers?**
 Export on one (`lazypkg export -o tools.toml`), then run `lazypkg diff tools.toml` on the other. Lines with `-` are in the file but missing here; lines with `+` are only on this machine.
