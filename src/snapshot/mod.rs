@@ -39,4 +39,9 @@ pub struct SnapshotMeta {
 pub struct ManagerSnapshot {
     #[serde(default)]
     pub tools: Vec<String>,
+    /// Where packages came from, for the ones that didn't come from the
+    /// manager's default registry, e.g. `mytool = "git+https://…"` for a crate
+    /// installed with `cargo install --git`. Used to reinstall the same thing.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub sources: BTreeMap<String, String>,
 }

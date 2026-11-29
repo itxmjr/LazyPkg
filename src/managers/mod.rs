@@ -46,6 +46,19 @@ pub trait PackageManager: Send + Sync {
     fn list_present(&self) -> Option<Result<Vec<String>>> {
         None
     }
+    /// Where installed packages came from, for packages that didn't come from
+    /// this manager's default registry (name -> source). Saved in snapshots so
+    /// `import` can reinstall the same thing (see `install_cmd_from`).
+    fn sources(&self) -> Result<std::collections::BTreeMap<String, String>> {
+        Ok(Default::default())
+    }
+    /// The command to install `name` from `source` (a value from `sources`),
+    /// or why that can't be done here. Sources come from a snapshot file that
+    /// may have been edited or shared, so implementations must validate them.
+    fn install_cmd_from(&self, name: &str, source: &str) -> std::result::Result<Cmd, String> {
+        let _ = source;
+        Ok(self.install_cmd(name))
+    }
     /// Canonical form used to compare names (e.g. snapshot vs installed).
     fn normalize_name(&self, name: &str) -> String {
         name.to_string()

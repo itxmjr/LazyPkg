@@ -162,7 +162,10 @@ fn cmd_import(file: Option<std::path::PathBuf>, dry_run: bool, yes: bool) -> Res
     println!("Missing packages to install ({}):", total);
     for diff in &plan.diffs {
         for tool in &diff.missing_tools {
-            println!("  [{}] {}", diff.manager, tool);
+            match diff.sources.get(tool) {
+                Some(source) => println!("  [{}] {}  (from {})", diff.manager, tool, source),
+                None => println!("  [{}] {}", diff.manager, tool),
+            }
         }
     }
 
