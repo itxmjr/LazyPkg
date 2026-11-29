@@ -4,10 +4,13 @@ All notable changes to lazypkg are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
 ### Added
 - Press `/` in the managers panel to search every package manager at once; each result shows which manager installed it.
 - Mouse support: click a panel or item to select it, and scroll to move through lists.
 - **AUR support:** explicitly installed AUR packages (`pacman -Qem`) are listed, exported and reinstalled with paru or yay.
+- A demo GIF at the top of the README.
 
 ### Fixed
 - A stray `\n` in the contributing guide's list of built-in managers.
@@ -47,5 +50,7 @@ All notable changes to lazypkg are listed here. The format follows [Keep a Chang
 
 First release: a TUI listing cargo, dnf, pip, pipx, npm and pnpm packages, with tldr cheatsheets, uninstall, and snapshot export/import.
 
+[Unreleased]: https://github.com/itxmjr/LazyPkg/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/itxmjr/LazyPkg/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/itxmjr/LazyPkg/compare/5560ab1...v0.2.0
 [0.1.0]: https://crates.io/crates/lazypkg/0.1.0
