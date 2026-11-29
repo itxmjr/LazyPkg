@@ -20,6 +20,11 @@
 //! [uninstall]
 //! cmd = ["pacman", "-Rs", "{name}"]
 //! root = true
+//!
+//! # Optional: every installed package, dependencies included. Used to tell
+//! # whether a package from a snapshot is really missing.
+//! [present]
+//! cmd = ["pacman", "-Qq"]
 //! ```
 //!
 //! Built-in definitions live in `src/managers/defs/` and are compiled into the
@@ -57,6 +62,10 @@ pub struct ManagerDef {
     pub list: ListDef,
     pub install: CmdDef,
     pub uninstall: CmdDef,
+    /// Lists every installed package, dependencies included (see
+    /// `PackageManager::list_present`). Optional.
+    #[serde(default)]
+    pub present: Option<ListDef>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -68,6 +77,32 @@ pub struct ListDef {
     /// Ignore output lines containing any of these strings (headers, warnings…).
     #[serde(default)]
     pub skip_lines_containing: Vec<String>,
+    /// If set, only read lines containing at least one of these strings.
+    #[serde(default)]
+    pub keep_lines_containing: Vec<String>,
+}
+
+impl ListDef {
+    fn run(&self, manager: &str) -> Result<Vec<Tool>> {
+        let cmd = Cmd::new(&self.cmd[0], &self.cmd[1..]);
+        let output = list_output(&cmd)?;
+        Ok(self.parse(manager, &output))
+    }
+
+    fn parse(&self, manager: &str, output: &str) -> Vec<Tool> {
+        let kept: String = output
+            .lines()
+            .filter(|l| {
+                self.keep_lines_containing.is_empty()
+                    || self
+                        .keep_lines_containing
+                        .iter()
+                        .any(|k| l.contains(k.as_str()))
+            })
+            .flat_map(|l| [l, "\n"])
+            .collect();
+        parse_list(manager, self.format, &self.skip_lines_containing, &kept)
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -120,6 +155,9 @@ impl ManagerDef {
         if self.list.cmd.is_empty() {
             bail!("[list] cmd must not be empty");
         }
+        if self.present.as_ref().is_some_and(|p| p.cmd.is_empty()) {
+            bail!("[present] cmd must not be empty");
+        }
         for (section, def) in [("install", &self.install), ("uninstall", &self.uninstall)] {
             if def.cmd.is_empty() {
                 bail!("[{}] cmd must not be empty", section);
@@ -152,16 +190,6 @@ impl DeclarativeManager {
             .collect();
         Cmd::new(&def.cmd[0], &args).with_root(def.root)
     }
-
-    /// Parse list output according to the definition's format.
-    pub fn parse_list(&self, output: &str) -> Vec<Tool> {
-        parse_list(
-            &self.def.name,
-            self.def.list.format,
-            &self.def.list.skip_lines_containing,
-            output,
-        )
-    }
 }
 
 impl PackageManager for DeclarativeManager {
@@ -178,8 +206,16 @@ impl PackageManager for DeclarativeManager {
     }
 
     fn list_installed(&self) -> Result<Vec<Tool>> {
-        let cmd = Cmd::new(&self.def.list.cmd[0], &self.def.list.cmd[1..]);
-        Ok(self.parse_list(&list_output(&cmd)?))
+        self.def.list.run(&self.def.name)
+    }
+
+    fn list_present(&self) -> Option<Result<Vec<String>>> {
+        let present = self.def.present.as_ref()?;
+        Some(
+            present
+                .run(&self.def.name)
+                .map(|tools| tools.into_iter().map(|t| t.name).collect()),
+        )
     }
 
     fn install_cmd(&self, name: &str) -> Cmd {
@@ -292,6 +328,49 @@ mod tests {
             ManagerDef::parse(src).unwrap_or_else(|e| panic!("{}: {:#}", file, e));
         }
         assert_eq!(builtin_defs().len(), BUILTIN.len());
+    }
+
+    #[test]
+    fn apt_present_keeps_only_fully_installed_packages() {
+        let def = builtin_defs()
+            .into_iter()
+            .find(|d| d.name == "apt")
+            .unwrap();
+        let present = def.present.expect("apt has a [present] section");
+        let names: Vec<String> = present
+            .parse(
+                "apt",
+                include_str!("../../tests/fixtures/apt/dpkg-query.txt"),
+            )
+            .into_iter()
+            .map(|t| t.name)
+            .collect();
+        assert_eq!(names, ["adduser", "base-files", "fd-find", "libfoo1"]);
+    }
+
+    #[test]
+    fn system_managers_define_a_full_installed_list() {
+        for def in builtin_defs() {
+            let expected = matches!(def.name.as_str(), "pacman" | "apt" | "brew");
+            assert_eq!(def.present.is_some(), expected, "{}", def.name);
+        }
+    }
+
+    #[test]
+    fn empty_present_cmd_is_rejected() {
+        let src = r#"
+            name = "x"
+            binary = "x"
+            [list]
+            cmd = ["x", "list"]
+            [install]
+            cmd = ["x", "add", "{name}"]
+            [uninstall]
+            cmd = ["x", "rm", "{name}"]
+            [present]
+            cmd = []
+        "#;
+        assert!(ManagerDef::parse(src).is_err());
     }
 
     #[test]

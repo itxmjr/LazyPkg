@@ -16,3 +16,10 @@ root = true
 # no -y: apt shows what else would be removed and asks
 cmd = ["apt-get", "remove", "{name}"]
 root = true
+
+[present]
+# every package dpkg has fully installed, dependencies included
+# (lines look like "vim installed"; "config-files" etc. are left out)
+cmd = ["dpkg-query", "-W", "-f=${Package} ${db:Status-Status}\n"]
+format = "lines"
+keep_lines_containing = [" installed"]
