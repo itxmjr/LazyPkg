@@ -6,7 +6,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/itxmjr/LazyPkg/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/itxmjr/LazyPkg/actions/workflows/ci.yml)
 ![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)
 
-**lazypkg** is a lazygit-style terminal UI that shows every command-line tool you installed globally, across **cargo, npm, pnpm, pip, pipx, pacman, the AUR, apt, dnf, Homebrew and gem**, in one place. Use it to find out which package manager installed a tool, read its cheatsheet, uninstall it, or export your whole toolchain to one TOML file and reinstall it on a new machine. Written in **Rust** with **Ratatui**, shipped as a single binary.
+**lazypkg** is a lazygit-style terminal UI that shows every command-line tool you installed globally, across **cargo, npm, pnpm, pip, pipx, uv, pacman, the AUR, apt, dnf, flatpak, Homebrew (formulae and casks) and gem**, in one place. Use it to find out which package manager installed a tool, read its cheatsheet, uninstall it, or export your whole toolchain to one TOML file and reinstall it on a new machine. Written in **Rust** with **Ratatui**, shipped as a single binary.
 
 [Report Bug](https://github.com/itxmjr/LazyPkg/issues/new?template=bug_report.yml) · [Request a Package Manager](https://github.com/itxmjr/LazyPkg/issues/new?template=new_manager.yml) · [Contribute](CONTRIBUTING.md)
 
@@ -49,10 +49,13 @@
 | `apt` | packages marked manual (`apt-mark showmanual`) | yes |
 | `brew` | formulae you asked for (`brew leaves`) | no |
 | `gem` | installed gems, excluding Ruby's default gems | no |
+| `uv` | Python tools installed with `uv tool install` | no |
+| `flatpak` | installed Flatpak apps (Linux; installs from Flathub) | no |
+| `brew-cask` | Homebrew casks, i.e. macOS apps (macOS only) | no |
 
 Missing one? Add it with a [15-line TOML file](CONTRIBUTING.md#a-describe-it-in-toml-no-rust-needed). Put it in `~/.config/lazypkg/managers/` to use it right away, no rebuild needed.
 
-**Coming next:** flatpak, `uv tool`, `go install`, and `lazypkg doctor`.
+**Coming next:** `lazypkg doctor`, prebuilt binaries, and `go install` (help wanted).
 
 ## 📦 Installation
 

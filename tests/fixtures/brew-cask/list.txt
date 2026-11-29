@@ -1,0 +1,3 @@
+visual-tool 1.95.3
+example-browser 133.0.1
+notes-app 4.2,1234

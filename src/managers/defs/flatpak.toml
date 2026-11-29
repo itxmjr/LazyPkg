@@ -1,0 +1,18 @@
+# Flatpak apps (runtimes are left out). Installs come from Flathub, the
+# default remote on most distros.
+name = "flatpak"
+icon = "📦"
+binary = "flatpak"
+platforms = ["linux"]
+
+[list]
+cmd = ["flatpak", "list", "--app", "--columns=application,version"]
+format = "columns"
+# Some versions print a header row
+skip_lines_containing = ["Application ID"]
+
+[install]
+cmd = ["flatpak", "install", "-y", "flathub", "{name}"]
+
+[uninstall]
+cmd = ["flatpak", "uninstall", "-y", "{name}"]

@@ -65,7 +65,7 @@ There are two ways. Use **A** whenever you can.
 
 If the manager has a command that lists installed packages as plain text, you only need a small TOML file. Look at the built-in ones in [`src/managers/defs/`](src/managers/defs/): `pacman.toml`, `apt.toml`, `brew.toml`, `gem.toml`.
 
-**1. Try it on your machine first**, without touching the code, by saving a file to `~/.config/lazypkg/managers/<name>.toml`:
+**1. Try it on your machine first**, without touching the code, by saving a file to `~/.config/lazypkg/managers/<name>.toml`. This is how the built-in flatpak manager was written:
 
 ```toml
 name = "flatpak"          # lowercase letters, digits, '-'
@@ -85,6 +85,8 @@ root = false              # true → lazypkg asks for sudo/doas/pkexec, visibly
 [uninstall]
 cmd = ["flatpak", "uninstall", "{name}"]
 ```
+
+If a manager only works on some operating systems, add `platforms = ["linux"]` or `platforms = ["macos"]` next to `binary`; on other systems it's hidden.
 
 If the list command shows only packages you asked for (not their dependencies), as OS package managers usually do, also add a `[present]` section that lists **every** installed package. lazypkg uses it to decide what's really missing on import, so a package that's already there as a dependency isn't reinstalled:
 
@@ -121,9 +123,9 @@ Use Rust when the output is JSON or the package list comes from a file (npm, pnp
 
 Then check it end to end: `cargo run -- list --manager <name>`, and try uninstalling something harmless in the TUI.
 
-Already built in: cargo, npm, pnpm, pip, pipx, dnf, pacman, aur (paru/yay), apt, brew, gem.
+Already built in: cargo, npm, pnpm, pip, pipx, uv, dnf, pacman, aur (paru/yay), apt, flatpak, brew, brew-cask, gem.
 
-Wanted (each is a good first issue): **flatpak, snap, uv tool, go install, bun, yarn, cargo-binstall, brew casks, mise, nix profile, zypper, xbps, apk, winget, scoop**.
+Wanted (each is a good first issue): **snap, go install, bun, yarn, cargo-binstall, mise, nix profile, zypper, xbps, apk, winget, scoop**.
 
 ## Add package name translations (5 minutes)
 
