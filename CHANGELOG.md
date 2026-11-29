@@ -7,6 +7,10 @@ All notable changes to lazypkg are listed here. The format follows [Keep a Chang
 ### Added
 - Press `/` in the managers panel to search every package manager at once; each result shows which manager installed it.
 - Mouse support: click a panel or item to select it, and scroll to move through lists.
+- **AUR support:** explicitly installed AUR packages (`pacman -Qem`) are listed, exported and reinstalled with paru or yay.
+
+### Fixed
+- A stray `\n` in the contributing guide's list of built-in managers.
 
 ## [0.2.0] - 2026-11-26
 
