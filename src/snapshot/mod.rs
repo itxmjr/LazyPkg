@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 pub mod diff;
 pub mod export;
 pub mod import;
+pub mod translate;
 
 /// On-disk snapshot (`~/.config/lazypkg/snapshot.toml`).
 ///
@@ -16,6 +17,11 @@ pub struct Snapshot {
     pub meta: SnapshotMeta,
     #[serde(default)]
     pub packages: BTreeMap<String, ManagerSnapshot>,
+    /// Your own package-name translations between system managers, used when
+    /// importing on another distro, e.g. `[map.fd]` `pacman = "fd"`,
+    /// `apt = "fd-find"`. Kept as-is when the snapshot is exported again.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub map: BTreeMap<String, translate::Entry>,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]

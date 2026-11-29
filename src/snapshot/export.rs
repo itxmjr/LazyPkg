@@ -52,6 +52,8 @@ pub fn export_to(path: &Path) -> Result<ExportReport> {
 
     let listings = list_all_managers();
     let (packages, exported, warnings) = merge(previous.as_ref(), listings);
+    // The [map] section is written by hand; never drop it.
+    let map = previous.map(|p| p.map).unwrap_or_default();
 
     let snapshot = Snapshot {
         meta: SnapshotMeta {
@@ -60,6 +62,7 @@ pub fn export_to(path: &Path) -> Result<ExportReport> {
             lazypkg_version: env!("CARGO_PKG_VERSION").to_string(),
         },
         packages,
+        map,
     };
 
     let toml_str = toml::to_string_pretty(&snapshot)?;
