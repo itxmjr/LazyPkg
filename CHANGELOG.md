@@ -4,6 +4,9 @@ All notable changes to lazypkg are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+- `lazypkg diff [file]` compares this machine with a snapshot: `-` lines are in the snapshot but missing here, `+` lines are only on this machine. Managers that can't be compared are reported as skipped (exit code 2), never as "everything missing".
+
 ## [0.3.0] - 2026-11-29
 
 ### Added
