@@ -40,7 +40,25 @@ impl DiffReport {
 }
 
 pub fn compute_diff(snapshot: &Snapshot) -> DiffReport {
-    diff_with(snapshot, &all_managers(), list_all_managers())
+    let managers = all_managers();
+    let listings = list_all_managers();
+    let present = list_present_for(snapshot, &managers);
+    diff_with(snapshot, &managers, listings, present)
+}
+
+/// Full installed lists (dependencies included) for the snapshot's managers
+/// that have one; see `PackageManager::list_present`.
+type Present = HashMap<String, Result<Vec<String>, String>>;
+
+fn list_present_for(snapshot: &Snapshot, managers: &[Arc<dyn PackageManager>]) -> Present {
+    managers
+        .iter()
+        .filter(|m| snapshot.packages.contains_key(m.name()) && m.is_available())
+        .filter_map(|m| {
+            let names = m.list_present()?.map_err(|e| format!("{:#}", e));
+            Some((m.name().to_string(), names))
+        })
+        .collect()
 }
 
 /// The comparison itself, separated from listing so it can be tested without
@@ -49,6 +67,7 @@ fn diff_with(
     snapshot: &Snapshot,
     managers: &[Arc<dyn PackageManager>],
     listings: Vec<(String, Listing)>,
+    present: Present,
 ) -> DiffReport {
     let listings: HashMap<String, Listing> = listings.into_iter().collect();
     let mut report = DiffReport::default();
@@ -103,7 +122,17 @@ fn diff_with(
             }
         }
 
-        let missing_here = missing_tools(manager.as_ref(), &wanted, installed);
+        // "Missing" means not installed at all: a package that is only there
+        // as a dependency doesn't need installing.
+        let present_names = match present.get(name) {
+            Some(Ok(names)) => names,
+            Some(Err(err)) => {
+                skip(format!("could not list installed packages: {}", err));
+                continue;
+            }
+            None => installed,
+        };
+        let missing_here = missing_tools(manager.as_ref(), &wanted, present_names);
         let wanted_keys: HashSet<String> =
             wanted.iter().map(|t| manager.normalize_name(t)).collect();
         let only_here: Vec<String> = installed
@@ -162,7 +191,12 @@ mod tests {
     #[test]
     fn reports_both_directions() {
         let snap = snapshot(&[("cargo", &["bat", "ripgrep"])]);
-        let report = diff_with(&snap, &managers(), vec![listed("cargo", &["fd", "bat"])]);
+        let report = diff_with(
+            &snap,
+            &managers(),
+            vec![listed("cargo", &["fd", "bat"])],
+            Present::new(),
+        );
         assert_eq!(
             report.managers,
             vec![ManagerDiff {
@@ -178,7 +212,12 @@ mod tests {
     #[test]
     fn identical_machine_has_no_differences() {
         let snap = snapshot(&[("cargo", &["bat"])]);
-        let report = diff_with(&snap, &managers(), vec![listed("cargo", &["bat"])]);
+        let report = diff_with(
+            &snap,
+            &managers(),
+            vec![listed("cargo", &["bat"])],
+            Present::new(),
+        );
         assert!(report.managers.is_empty() && report.skipped.is_empty());
     }
 
@@ -189,6 +228,7 @@ mod tests {
             &snap,
             &managers(),
             vec![listed("pipx", &["black", "online-judge-tools"])],
+            Present::new(),
         );
         assert!(report.managers.is_empty(), "{:?}", report.managers);
     }
@@ -196,7 +236,12 @@ mod tests {
     #[test]
     fn managers_missing_from_the_snapshot_are_all_only_here() {
         let snap = snapshot(&[]);
-        let report = diff_with(&snap, &managers(), vec![listed("pipx", &["httpie"])]);
+        let report = diff_with(
+            &snap,
+            &managers(),
+            vec![listed("pipx", &["httpie"])],
+            Present::new(),
+        );
         assert_eq!(report.managers[0].manager, "pipx");
         assert_eq!(report.managers[0].only_here, strings(&["httpie"]));
         assert!(report.managers[0].missing_here.is_empty());
@@ -209,6 +254,7 @@ mod tests {
             &snap,
             &managers(),
             vec![("cargo".into(), Listing::Failed("boom".into()))],
+            Present::new(),
         );
         assert!(report.managers.is_empty());
         assert_eq!(report.skipped.len(), 1);
@@ -222,16 +268,42 @@ mod tests {
             ("cargo".into(), Listing::Unavailable),
             ("pipx".into(), Listing::Unavailable),
         ];
-        let report = diff_with(&snap, &managers(), listings);
+        let report = diff_with(&snap, &managers(), listings, Present::new());
         let skipped: Vec<&str> = report.skipped.iter().map(|(m, _)| m.as_str()).collect();
         assert_eq!(skipped, ["cargo", "nosuch"]);
         assert!(report.managers.is_empty());
     }
 
     #[test]
+    fn dependencies_are_not_missing() {
+        // Explicitly installed: only bat. Installed at all: bat and ripgrep.
+        let snap = snapshot(&[("cargo", &["bat", "ripgrep", "fd"])]);
+        let mut present = Present::new();
+        present.insert("cargo".into(), Ok(strings(&["bat", "ripgrep"])));
+        let report = diff_with(&snap, &managers(), vec![listed("cargo", &["bat"])], present);
+        assert_eq!(report.managers[0].missing_here, strings(&["fd"]));
+        assert!(report.managers[0].only_here.is_empty());
+    }
+
+    #[test]
+    fn a_failed_full_listing_is_skipped() {
+        let snap = snapshot(&[("cargo", &["bat"])]);
+        let mut present = Present::new();
+        present.insert("cargo".into(), Err("boom".into()));
+        let report = diff_with(&snap, &managers(), vec![listed("cargo", &["bat"])], present);
+        assert!(report.managers.is_empty());
+        assert!(report.skipped[0].1.contains("boom"));
+    }
+
+    #[test]
     fn option_like_names_are_skipped_not_missing() {
         let snap = snapshot(&[("cargo", &["bat", "--index-url=https://evil"])]);
-        let report = diff_with(&snap, &managers(), vec![listed("cargo", &["bat"])]);
+        let report = diff_with(
+            &snap,
+            &managers(),
+            vec![listed("cargo", &["bat"])],
+            Present::new(),
+        );
         assert!(report.managers.is_empty());
         assert_eq!(report.skipped.len(), 1);
         assert!(report.skipped[0].1.contains("not a valid package name"));

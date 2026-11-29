@@ -59,8 +59,14 @@ pub fn compute_plan(snapshot: &Snapshot) -> ImportPlan {
         }
         // If we can't tell what's installed we must not guess: treating the
         // failure as "nothing installed" would reinstall every package.
-        let installed = match manager.list_installed() {
-            Ok(tools) => tools.into_iter().map(|t| t.name).collect::<Vec<_>>(),
+        // Dependencies count as installed, so use the full list when there is one.
+        let present = manager.list_present().unwrap_or_else(|| {
+            manager
+                .list_installed()
+                .map(|tools| tools.into_iter().map(|t| t.name).collect())
+        });
+        let installed = match present {
+            Ok(names) => names,
             Err(e) => {
                 skipped.push((
                     manager_name.clone(),
