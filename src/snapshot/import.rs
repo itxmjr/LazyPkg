@@ -105,7 +105,7 @@ pub fn compute_plan(snapshot: &Snapshot) -> ImportPlan {
 
 /// Tools in `wanted` that aren't in `installed`, comparing normalised names and
 /// ignoring blanks and duplicates in the snapshot.
-fn missing_tools(
+pub(crate) fn missing_tools(
     manager: &dyn PackageManager,
     wanted: &[String],
     installed: &[String],

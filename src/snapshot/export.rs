@@ -74,7 +74,7 @@ pub fn export_to(path: &Path) -> Result<ExportReport> {
 }
 
 /// List every known manager in parallel (dnf alone can take seconds).
-fn list_all_managers() -> Vec<(String, Listing)> {
+pub(crate) fn list_all_managers() -> Vec<(String, Listing)> {
     let managers = all_managers();
     std::thread::scope(|s| {
         let handles: Vec<_> = managers

@@ -109,6 +109,7 @@ lazypkg list                     # every installed package, as manager: name@ver
 lazypkg list --manager npm       # only one manager
 lazypkg export                   # write ~/.config/lazypkg/snapshot.toml
 lazypkg export -o tools.toml     # write somewhere else (e.g. your dotfiles repo)
+lazypkg diff                     # compare this machine with the snapshot (- missing here, + only here)
 lazypkg import --dry-run         # show what's missing on this machine
 lazypkg import                   # install it (asks for confirmation)
 lazypkg import tools.toml --yes  # non-interactive, for setup scripts
@@ -121,8 +122,8 @@ lazypkg import tools.toml --yes  # non-interactive, for setup scripts
 lazypkg export -o ~/dotfiles/lazypkg.toml
 
 # new machine (after installing lazypkg)
-lazypkg import ~/dotfiles/lazypkg.toml --dry-run
-lazypkg import ~/dotfiles/lazypkg.toml
+lazypkg diff ~/dotfiles/lazypkg.toml       # what's missing here, and what's only here
+lazypkg import ~/dotfiles/lazypkg.toml     # install the missing ones
 ```
 
 The snapshot is plain TOML with sorted keys, so it's easy to read and gives clean diffs in git:
@@ -147,6 +148,9 @@ Run `lazypkg` (TUI) or `lazypkg list` (plain text). It asks each installed packa
 
 **How do I find out which package manager installed a tool?**
 Open `lazypkg`, press `/` and type the name. Each tool is listed under the manager that owns it.
+
+**How do I compare the tools on two computers?**
+Export on one (`lazypkg export -o tools.toml`), then run `lazypkg diff tools.toml` on the other. Lines with `-` are in the file but missing here; lines with `+` are only on this machine.
 
 **How do I back up my CLI tools before reinstalling my OS?**
 `lazypkg export -o somewhere-safe.toml`, then `lazypkg import somewhere-safe.toml` after the reinstall.
