@@ -14,3 +14,7 @@ cmd = ["brew", "install", "{name}"]
 
 [uninstall]
 cmd = ["brew", "uninstall", "{name}"]
+
+[present]
+# every installed formula, dependencies included
+cmd = ["brew", "list", "--formula", "-1"]

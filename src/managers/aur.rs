@@ -56,6 +56,12 @@ impl PackageManager for AurManager {
         Ok(Self::parse(&stdout))
     }
 
+    /// Repo packages count too: an AUR package may be provided from the repos
+    /// on the new machine, and dependencies are never "missing".
+    fn list_present(&self) -> Option<Result<Vec<String>>> {
+        Some(list_output(&Cmd::new("pacman", &["-Qq"])).map(|out| lines(&out)))
+    }
+
     /// AUR helpers run `sudo` themselves when needed and refuse to run as
     /// root, so this command is *not* marked as needing root.
     fn install_cmd(&self, name: &str) -> Cmd {
@@ -66,6 +72,15 @@ impl PackageManager for AurManager {
     fn uninstall_cmd(&self, tool: &Tool) -> Cmd {
         Cmd::new("pacman", &["-Rs", tool.name.as_str()]).with_root(true)
     }
+}
+
+fn lines(output: &str) -> Vec<String> {
+    output
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(str::to_string)
+        .collect()
 }
 
 #[cfg(test)]

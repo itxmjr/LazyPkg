@@ -71,6 +71,19 @@ impl PackageManager for DnfManager {
         Ok(Self::parse_output(&stdout))
     }
 
+    /// Every installed package, dependencies included (`rpm` is always there
+    /// alongside dnf).
+    fn list_present(&self) -> Option<Result<Vec<String>>> {
+        let cmd = Cmd::new("rpm", &["-qa", "--qf", "%{NAME}\\n"]);
+        Some(list_output(&cmd).map(|out| {
+            out.lines()
+                .map(str::trim)
+                .filter(|l| !l.is_empty())
+                .map(str::to_string)
+                .collect()
+        }))
+    }
+
     fn uninstall_cmd(&self, tool: &Tool) -> Cmd {
         Cmd::new("dnf", &["remove", "-y", tool.name.as_str()]).with_root(true)
     }

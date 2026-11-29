@@ -1,0 +1,7 @@
+adduser installed
+base-files installed
+fd-find installed
+old-tool config-files
+half-thing half-installed
+libfoo1 installed
+removed-pkg not-installed

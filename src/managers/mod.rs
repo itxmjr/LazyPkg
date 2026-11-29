@@ -38,6 +38,13 @@ pub trait PackageManager: Send + Sync {
     fn is_system(&self) -> bool {
         false
     }
+    /// Names of *every* installed package, including dependencies, used to
+    /// decide what is really missing before an import. `None` means
+    /// `list_installed` already covers everything (true for most language
+    /// managers); system managers list only explicit installs there.
+    fn list_present(&self) -> Option<Result<Vec<String>>> {
+        None
+    }
     /// Canonical form used to compare names (e.g. snapshot vs installed).
     fn normalize_name(&self, name: &str) -> String {
         name.to_string()

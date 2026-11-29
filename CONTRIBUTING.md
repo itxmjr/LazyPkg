@@ -86,6 +86,14 @@ root = false              # true → lazypkg asks for sudo/doas/pkexec, visibly
 cmd = ["flatpak", "uninstall", "{name}"]
 ```
 
+If the list command shows only packages you asked for (not their dependencies), as OS package managers usually do, also add a `[present]` section that lists **every** installed package. lazypkg uses it to decide what's really missing on import, so a package that's already there as a dependency isn't reinstalled:
+
+```toml
+[present]
+cmd = ["pacman", "-Qq"]        # same keys as [list]
+# keep_lines_containing = [" installed"]   # optional: only read matching lines
+```
+
 Then run `lazypkg list --manager flatpak`. If your file has a mistake, lazypkg prints a warning naming the file and the problem. Unknown keys are errors, so typos don't go unnoticed.
 
 | `format` | Output looks like | Example |
