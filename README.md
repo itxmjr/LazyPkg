@@ -144,6 +144,13 @@ tools = ["bat", "ripgrep"]
 tools = ["black", "httpie"]
 ```
 
+Crates you installed from git (`cargo install --git …`) are saved with their source, so `import` reinstalls them from the same repository and branch, not from crates.io:
+
+```toml
+[packages.cargo.sources]
+mytool = "git+https://github.com/you/mytool?branch=main#1a2b3c4"
+```
+
 ### Moving to a different distro
 
 A snapshot from Arch can be imported on Debian, Ubuntu, Fedora or macOS (and the other way round). When the snapshot's system package manager isn't on this machine, `import` and `diff` translate the names to the one that is:
