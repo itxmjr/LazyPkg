@@ -1,0 +1,142 @@
+# Package names across system package managers, used when a snapshot from one
+# distro is imported on another (e.g. `fd` on Arch is `fd-find` on Debian).
+#
+# Only add names you have checked in each repository. A package with no entry
+# here is reported as "unresolved" and never installed under a guessed name.
+# Users can add their own entries to a snapshot's [map] section; see README.
+
+# Packages with the same name in pacman, apt, dnf and brew.
+same_name = [
+  "bat",
+  "btop",
+  "cmake",
+  "curl",
+  "fish",
+  "fzf",
+  "gcc",
+  "git",
+  "git-delta",
+  "htop",
+  "httpie",
+  "hyperfine",
+  "jq",
+  "make",
+  "ncdu",
+  "neovim",
+  "nmap",
+  "ripgrep",
+  "rsync",
+  "tig",
+  "tmux",
+  "tree",
+  "unzip",
+  "wget",
+  "zip",
+  "zoxide",
+  "zsh",
+]
+
+# Packages whose name differs between managers. The key is just a label.
+# Leave a manager out if it has no equivalent package.
+
+[names.fd]
+pacman = "fd"
+apt = "fd-find"
+dnf = "fd-find"
+brew = "fd"
+
+[names.vim]
+pacman = "vim"
+apt = "vim"
+dnf = "vim-enhanced"
+brew = "vim"
+
+[names.python]
+pacman = "python"
+apt = "python3"
+dnf = "python3"
+brew = "python"
+
+[names.python-pip]
+pacman = "python-pip"
+apt = "python3-pip"
+dnf = "python3-pip"
+
+[names.pipx]
+pacman = "python-pipx"
+apt = "pipx"
+dnf = "pipx"
+brew = "pipx"
+
+[names.nodejs]
+pacman = "nodejs"
+apt = "nodejs"
+dnf = "nodejs"
+brew = "node"
+
+[names.npm]
+pacman = "npm"
+apt = "npm"
+dnf = "npm"
+
+[names.go]
+pacman = "go"
+apt = "golang-go"
+dnf = "golang"
+brew = "go"
+
+[names.github-cli]
+pacman = "github-cli"
+apt = "gh"
+dnf = "gh"
+brew = "gh"
+
+[names.openssh]
+pacman = "openssh"
+apt = "openssh-client"
+dnf = "openssh-clients"
+brew = "openssh"
+
+[names.the_silver_searcher]
+pacman = "the_silver_searcher"
+apt = "silversearcher-ag"
+dnf = "the_silver_searcher"
+brew = "the_silver_searcher"
+
+[names.shellcheck]
+pacman = "shellcheck"
+apt = "shellcheck"
+dnf = "ShellCheck"
+brew = "shellcheck"
+
+[names.imagemagick]
+pacman = "imagemagick"
+apt = "imagemagick"
+dnf = "ImageMagick"
+brew = "imagemagick"
+
+[names.gnupg]
+pacman = "gnupg"
+apt = "gnupg"
+dnf = "gnupg2"
+brew = "gnupg"
+
+[names.ffmpeg]
+pacman = "ffmpeg"
+apt = "ffmpeg"
+dnf = "ffmpeg-free"
+brew = "ffmpeg"
+
+[names.build-tools]
+pacman = "base-devel"
+apt = "build-essential"
+
+[names.strace]
+pacman = "strace"
+apt = "strace"
+dnf = "strace"
+
+[names.man-db]
+pacman = "man-db"
+apt = "man-db"
+dnf = "man-db"

@@ -113,10 +113,37 @@ fn snapshot_path(file: Option<std::path::PathBuf>) -> Result<std::path::PathBuf>
     Ok(path)
 }
 
+/// Show which packages were translated to this machine's system manager.
+fn print_translation(report: &snapshot::translate::TranslationReport) {
+    let Some(target) = &report.target else {
+        return;
+    };
+    if report.translated.is_empty() {
+        return;
+    }
+    println!(
+        "Translated to {} (the package manager on this machine):",
+        target
+    );
+    for (from, name, to) in &report.translated {
+        if name == to {
+            println!("  [{}] {}", from, name);
+        } else {
+            println!("  [{}] {} → {}", from, name, to);
+        }
+    }
+}
+
 fn cmd_import(file: Option<std::path::PathBuf>, dry_run: bool, yes: bool) -> Result<ExitCode> {
     let path = snapshot_path(file)?;
-    let snap = snapshot::import::read_snapshot(&path)?;
-    let plan = snapshot::import::compute_plan(&snap);
+    let mut snap = snapshot::import::read_snapshot(&path)?;
+    let translation = snapshot::translate::apply(&mut snap);
+    if !translation.translated.is_empty() {
+        print_translation(&translation);
+        println!();
+    }
+    let mut plan = snapshot::import::compute_plan(&snap);
+    plan.skipped.extend(translation.skipped());
 
     for (manager, reason) in &plan.skipped {
         eprintln!("skipped [{}]: {}", manager, reason);
@@ -188,8 +215,10 @@ fn cmd_import(file: Option<std::path::PathBuf>, dry_run: bool, yes: bool) -> Res
 
 fn cmd_diff(file: Option<std::path::PathBuf>) -> Result<ExitCode> {
     let path = snapshot_path(file)?;
-    let snap = snapshot::import::read_snapshot(&path)?;
-    let report = snapshot::diff::compute_diff(&snap);
+    let mut snap = snapshot::import::read_snapshot(&path)?;
+    let translation = snapshot::translate::apply(&mut snap);
+    let mut report = snapshot::diff::compute_diff(&snap);
+    report.skipped.extend(translation.skipped());
 
     println!("Comparing this machine with {}", path.display());
     let meta = &snap.meta;
@@ -200,6 +229,10 @@ fn cmd_diff(file: Option<std::path::PathBuf>) -> Result<ExitCode> {
             .collect::<Vec<_>>()
             .join(", ");
         println!("(snapshot from {})", from);
+    }
+    if !translation.translated.is_empty() {
+        println!();
+        print_translation(&translation);
     }
 
     if report.managers.is_empty() {
