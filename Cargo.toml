@@ -1,8 +1,8 @@
 [package]
 name = "lazypkg"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
-description = "Lazygit-style TUI to see, uninstall and sync every globally installed CLI tool across cargo, npm, pnpm, pip, pipx, pacman, apt, dnf, brew and gem"
+description = "Lazygit-style TUI to see, uninstall and sync every globally installed CLI tool across cargo, npm, pnpm, pip, pipx, pacman, AUR, apt, dnf, brew and gem"
 license = "MIT"
 repository = "https://github.com/itxmjr/LazyPkg"
 # Keep the published crate small: CI config and demo media aren't needed to build or test.
