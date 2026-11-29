@@ -11,6 +11,7 @@ All notable changes to lazypkg are listed here. The format follows [Keep a Chang
 - `lazypkg diff [file]` compares this machine with a snapshot: `-` lines are in the snapshot but missing here, `+` lines are only on this machine. Managers that can't be compared are reported as skipped (exit code 2), never as "everything missing".
 
 ### Fixed
+- **cargo:** crates installed from git are now reinstalled from the same repository and branch, tag or rev, instead of a crate with the same name from crates.io. Their source is saved in a `[packages.cargo.sources]` table. Local path installs and other registries are listed as skipped instead of being installed from the wrong place.
 - `diff` and `import` no longer call a package missing when it's installed as a dependency. pacman, apt, dnf, brew and the AUR now check every installed package, not just the ones you installed explicitly. TOML managers can do the same with an optional `[present]` section.
 - **macOS:** cheatsheets now use tldr's macOS pages (`osx`) instead of the Linux ones, and tealdeer's macOS cache (`~/Library/Caches`) is checked before downloading.
 - **macOS:** lazypkg no longer opens an "install developer tools" dialog on Macs without the Xcode Command Line Tools, where `/usr/bin/pip3` is only a stub.

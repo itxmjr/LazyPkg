@@ -190,6 +190,7 @@ mod tests {
                 manager.to_string(),
                 ManagerSnapshot {
                     tools: tools.iter().map(|t| t.to_string()).collect(),
+                    ..Default::default()
                 },
             );
         }

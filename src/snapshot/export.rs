@@ -51,7 +51,30 @@ pub fn export_to(path: &Path) -> Result<ExportReport> {
     };
 
     let listings = list_all_managers();
-    let (packages, exported, warnings) = merge(previous.as_ref(), listings);
+    let (mut packages, exported, mut warnings) = merge(previous.as_ref(), listings);
+    // Record where packages came from (e.g. cargo git installs) for managers
+    // listed just now; the others keep what the previous snapshot had.
+    for manager in all_managers() {
+        if !exported.iter().any(|(name, _)| name == manager.name()) {
+            continue;
+        }
+        let Some(entry) = packages.get_mut(manager.name()) else {
+            continue;
+        };
+        match manager.sources() {
+            Ok(sources) => {
+                entry.sources = sources
+                    .into_iter()
+                    .filter(|(name, _)| entry.tools.contains(name))
+                    .collect();
+            }
+            Err(e) => warnings.push(format!(
+                "{}: could not read where packages came from: {:#}",
+                manager.name(),
+                e
+            )),
+        }
+    }
     // The [map] section is written by hand; never drop it.
     let map = previous.map(|p| p.map).unwrap_or_default();
 
@@ -128,7 +151,13 @@ pub(crate) fn merge(previous: Option<&Snapshot>, listings: Vec<(String, Listing)
                 if tools.is_empty() {
                     packages.remove(&name);
                 } else {
-                    packages.insert(name, ManagerSnapshot { tools });
+                    packages.insert(
+                        name,
+                        ManagerSnapshot {
+                            tools,
+                            ..Default::default()
+                        },
+                    );
                 }
             }
             Listing::Failed(err) if prev_count > 0 => warnings.push(format!(
@@ -254,6 +283,7 @@ mod tests {
                 m.to_string(),
                 ManagerSnapshot {
                     tools: tools.iter().map(|t| t.to_string()).collect(),
+                    ..Default::default()
                 },
             );
         }

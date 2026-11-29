@@ -8,6 +8,8 @@ use std::path::Path;
 pub struct ImportDiff {
     pub manager: String,
     pub missing_tools: Vec<String>,
+    /// Where to install some of `missing_tools` from (see `ManagerSnapshot::sources`).
+    pub sources: std::collections::BTreeMap<String, String>,
 }
 
 /// What `import` will do. Nothing is silently dropped: every manager in the
@@ -89,13 +91,32 @@ pub fn compute_plan(snapshot: &Snapshot) -> ImportPlan {
                 )),
             }
         }
-        let missing = missing_tools(manager.as_ref(), &wanted, &installed);
+        let mut missing = missing_tools(manager.as_ref(), &wanted, &installed);
+        // Packages with a recorded source (e.g. a cargo git install) are
+        // reinstalled from it; refuse sources this machine can't or shouldn't use.
+        let mut sources = std::collections::BTreeMap::new();
+        missing.retain(|tool| {
+            let Some(source) = manager_snap.sources.get(tool) else {
+                return true;
+            };
+            match manager.install_cmd_from(tool, source) {
+                Ok(_) => {
+                    sources.insert(tool.clone(), source.clone());
+                    true
+                }
+                Err(reason) => {
+                    skipped.push((manager_name.clone(), format!("'{}' {}", tool, reason)));
+                    false
+                }
+            }
+        });
         if !missing.is_empty() {
             diffs.push((
                 manager.is_system(),
                 ImportDiff {
                     manager: manager_name.clone(),
                     missing_tools: missing,
+                    sources,
                 },
             ));
         }
@@ -164,7 +185,18 @@ pub fn install_missing(
                 ));
                 continue;
             }
-            let cmd = manager.install_cmd(tool);
+            let cmd = match diff.sources.get(tool) {
+                Some(source) => match manager.install_cmd_from(tool, source) {
+                    Ok(cmd) => cmd,
+                    Err(reason) => {
+                        summary
+                            .failed
+                            .push((format!("{}/{}", diff.manager, tool), reason));
+                        continue;
+                    }
+                },
+                None => manager.install_cmd(tool),
+            };
             before_each(&diff.manager, tool, &cmd);
             let id = format!("{}/{}", diff.manager, tool);
             match exec::run_interactive(&cmd) {
@@ -228,7 +260,10 @@ mod tests {
         let mut snap = Snapshot::default();
         snap.packages.insert(
             "definitely-not-a-manager".into(),
-            crate::snapshot::ManagerSnapshot { tools: s(&["x"]) },
+            crate::snapshot::ManagerSnapshot {
+                tools: s(&["x"]),
+                ..Default::default()
+            },
         );
         let plan = compute_plan(&snap);
         assert!(plan.diffs.is_empty());
@@ -243,6 +278,7 @@ mod tests {
             "cargo".into(),
             crate::snapshot::ManagerSnapshot {
                 tools: s(&["--index-url=https://evil", "-rf"]),
+                ..Default::default()
             },
         );
         let plan = compute_plan(&snap);
@@ -259,6 +295,7 @@ mod tests {
         let diffs = vec![ImportDiff {
             manager: "cargo".into(),
             missing_tools: s(&["--locked"]),
+            sources: Default::default(),
         }];
         let mut ran = false;
         let summary = install_missing(&diffs, |_, _, _| ran = true);
