@@ -41,6 +41,11 @@ enum Commands {
         #[arg(short, long)]
         yes: bool,
     },
+    /// Compare this machine with a snapshot (changes nothing)
+    Diff {
+        /// Path to snapshot file (default: ~/.config/lazypkg/snapshot.toml)
+        file: Option<std::path::PathBuf>,
+    },
     /// List all installed packages
     List {
         /// Only show packages from this package manager
@@ -69,6 +74,7 @@ fn run() -> Result<ExitCode> {
     match cli.command {
         Some(Commands::Export { output }) => cmd_export(output),
         Some(Commands::Import { file, dry_run, yes }) => cmd_import(file, dry_run, yes),
+        Some(Commands::Diff { file }) => cmd_diff(file),
         Some(Commands::List { manager }) => cmd_list(manager),
         None => run_tui().map(|()| ExitCode::SUCCESS),
     }
@@ -92,7 +98,8 @@ fn cmd_export(output: Option<std::path::PathBuf>) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
-fn cmd_import(file: Option<std::path::PathBuf>, dry_run: bool, yes: bool) -> Result<ExitCode> {
+/// The snapshot to read: `file`, or the default one. Errors if it doesn't exist.
+fn snapshot_path(file: Option<std::path::PathBuf>) -> Result<std::path::PathBuf> {
     let path = match file {
         Some(p) => p,
         None => snapshot::export::default_snapshot_path()?,
@@ -103,6 +110,11 @@ fn cmd_import(file: Option<std::path::PathBuf>, dry_run: bool, yes: bool) -> Res
             path.display()
         );
     }
+    Ok(path)
+}
+
+fn cmd_import(file: Option<std::path::PathBuf>, dry_run: bool, yes: bool) -> Result<ExitCode> {
+    let path = snapshot_path(file)?;
     let snap = snapshot::import::read_snapshot(&path)?;
     let plan = snapshot::import::compute_plan(&snap);
 
@@ -172,6 +184,54 @@ fn cmd_import(file: Option<std::path::PathBuf>, dry_run: bool, yes: bool) -> Res
     } else {
         Ok(ExitCode::from(2))
     }
+}
+
+fn cmd_diff(file: Option<std::path::PathBuf>) -> Result<ExitCode> {
+    let path = snapshot_path(file)?;
+    let snap = snapshot::import::read_snapshot(&path)?;
+    let report = snapshot::diff::compute_diff(&snap);
+
+    println!("Comparing this machine with {}", path.display());
+    let meta = &snap.meta;
+    if !meta.hostname.is_empty() || !meta.date.is_empty() {
+        let from = [meta.hostname.as_str(), meta.date.as_str()]
+            .into_iter()
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join(", ");
+        println!("(snapshot from {})", from);
+    }
+
+    if report.managers.is_empty() {
+        println!("\nThis machine matches the snapshot.");
+    } else {
+        println!("\n  - in the snapshot, missing here   (`lazypkg import` installs these)");
+        println!("  + only on this machine           (`lazypkg export` adds these)");
+        for diff in &report.managers {
+            println!("\n{}", diff.manager);
+            for tool in &diff.missing_here {
+                println!("  - {}", tool);
+            }
+            for tool in &diff.only_here {
+                println!("  + {}", tool);
+            }
+        }
+        println!(
+            "\n{} missing here, {} only on this machine.",
+            report.missing_count(),
+            report.only_here_count()
+        );
+    }
+
+    for (manager, reason) in &report.skipped {
+        eprintln!("skipped [{}]: {}", manager, reason);
+    }
+    // 2 = some managers couldn't be compared, so the result is incomplete.
+    Ok(if report.skipped.is_empty() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(2)
+    })
 }
 
 fn cmd_list(filter: Option<String>) -> Result<ExitCode> {
