@@ -1,5 +1,6 @@
 mod app;
 mod cheatsheet;
+mod doctor;
 mod exec;
 mod managers;
 mod paths;
@@ -46,6 +47,8 @@ enum Commands {
         /// Path to snapshot file (default: ~/.config/lazypkg/snapshot.toml)
         file: Option<std::path::PathBuf>,
     },
+    /// Check this machine for problems (PATH, missing tools, broken snapshot…)
+    Doctor,
     /// List all installed packages
     List {
         /// Only show packages from this package manager
@@ -75,6 +78,7 @@ fn run() -> Result<ExitCode> {
         Some(Commands::Export { output }) => cmd_export(output),
         Some(Commands::Import { file, dry_run, yes }) => cmd_import(file, dry_run, yes),
         Some(Commands::Diff { file }) => cmd_diff(file),
+        Some(Commands::Doctor) => cmd_doctor(),
         Some(Commands::List { manager }) => cmd_list(manager),
         None => run_tui().map(|()| ExitCode::SUCCESS),
     }
@@ -268,6 +272,35 @@ fn cmd_diff(file: Option<std::path::PathBuf>) -> Result<ExitCode> {
     } else {
         ExitCode::from(2)
     })
+}
+
+fn cmd_doctor() -> Result<ExitCode> {
+    let checks = doctor::run();
+    for check in &checks {
+        let mark = match check.level {
+            doctor::Level::Ok => "✓",
+            doctor::Level::Warn => "⚠",
+            doctor::Level::Fail => "✗",
+        };
+        println!("{} {}", mark, check.title);
+        if !check.fix.is_empty() {
+            println!("    {}", check.fix);
+        }
+    }
+    let warnings = checks
+        .iter()
+        .filter(|c| c.level == doctor::Level::Warn)
+        .count();
+    let failures = checks
+        .iter()
+        .filter(|c| c.level == doctor::Level::Fail)
+        .count();
+    if warnings + failures == 0 {
+        println!("\nEverything looks good.");
+        return Ok(ExitCode::SUCCESS);
+    }
+    println!("\n{} warning(s), {} problem(s).", warnings, failures);
+    Ok(ExitCode::from(2))
 }
 
 fn cmd_list(filter: Option<String>) -> Result<ExitCode> {
